@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>lifeOS Interactive Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body class="p-4">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white/10 backdrop-blur-lg rounded-xl p-6 mb-6 text-white">
+            <h1 class="text-4xl font-bold mb-2">📊 lifeOS Interactive Demo</h1>
+            <p class="text-white/80">Full-featured finance tracker - Try adding your own data!</p>
+            <div class="mt-4 flex gap-4 flex-wrap">
+                <button onclick="loadDemoData()"
+                    class="px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg font-medium transition">🎯 Load Sample
+                    Data</button>
+                <button onclick="clearAllData()"
+                    class="px-4 py-2 bg-red-500 hover:bg-red-600 rounded-lg font-medium transition">🗑️ Clear
+                    All</button>
+                <a href="https://github.com/pri5555/lifeOS" target="_blank"
+                    class="px-4 py-2 bg-purple-500 hover:bg-purple-600 rounded-lg font-medium transition">💻 GitHub</a>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="bg-white/95 backdrop-blur-lg rounded-xl p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4">Dashboard</h2>
+            <div id="stats" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6"></div>
+            <div class="bg-gray-50 p-4 rounded-lg"><canvas id="chart"></canvas></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="bg-white/95 backdrop-blur-lg rounded-xl p-6">
+            <div class="flex gap-4 mb-6 border-b pb-2 overflow-x-auto">
+                <button onclick="switchTab('snapshots')" id="tab-snapshots"
+                    class="tab-btn px-4 py-2 font-medium">Snapshots</button>
+                <button onclick="switchTab('expenses')" id="tab-expenses"
+                    class="tab-btn px-4 py-2 font-medium">Expenses</button>
+                <button onclick="switchTab('receivables')" id="tab-receivables"
+                    class="tab-btn px-4 py-2 font-medium">Receivables</button>
+                <button onclick="switchTab('cards')" id="tab-cards" class="tab-btn px-4 py-2 font-medium">Credit
+                    Cards</button>
+            </div>
+
+            <div id="content-snapshots" class="tab-content hidden">
+                <button onclick="showAddModal('snapshot')"
+                    class="mb-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">➕ Add Snapshot</button>
+                <div id="snapshotsList"></div>
+            </div>
+
+            <div id="content-expenses" class="tab-content hidden">
+                <button onclick="showAddModal('expense')"
+                    class="mb-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">➕ Add Expense</button>
+                <div id="expensesList"></div>
+            </div>
+
+            <div id="content-receivables" class="tab-content hidden">
+                <button onclick="showAddModal('receivable')"
+                    class="mb-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">➕ Add Receivable</button>
+                <div id="receivablesList"></div>
+            </div>
+
+            <div id="content-cards" class="tab-content hidden">
+                <button onclick="showAddModal('card')"
+                    class="mb-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">➕ Add Credit Card
+                    Bill</button>
+                <div id="cardsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full m-4">
+            <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
+            <form id="modalForm" class="space-y-4"></form>
+        </div>
+    </div>
+
+    <script>
+        const DB = {
+            get: (key) => JSON.parse(localStorage.getItem(key) || '[]'),
+            set: (key, data) => localStorage.setItem(key, JSON.stringify(data)),
+            add: (key, item) => { const data = DB.get(key); data.push({ ...item, id: Date.now().toString() }); DB.set(key, data); },
+            remove: (key, id) => DB.set(key, DB.get(key).filter(x => x.id !== id))
+        };
+
+        function loadDemoData() {
+            DB.set('snapshots', [
+                { id: '1', date: '2026-01-01', total_assets: 100000, income_received: 0, note: 'Initial snapshot - New Year' },
+                { id: '2', date: '2026-01-15', total_assets: 95000, income_received: 30000, note: 'Mid-month checkpoint' },
+                { id: '3', date: '2026-02-01', total_assets: 90000, income_received: 30000, note: 'Monthly salary received' },
+                { id: '4', date: '2026-02-09', total_assets: 85000, income_received: 0, note: 'Latest snapshot' }
+            ]);
+            DB.set('expenses', [
+                { id: '1', date: '2026-01-05', amount: 15000, expense_type: 'Project', description: 'MacBook Pro purchase', project_name: 'Work Equipment', is_personal: true },
+                { id: '2', date: '2026-01-10', amount: 8000, expense_type: 'Fixed', description: 'Monthly rent payment', project_name: '', is_personal: true },
+                { id: '3', date: '2026-01-12', amount: 5000, expense_type: 'Exception', description: 'Team dinner celebration', project_name: '', is_personal: true },
+                { id: '4', date: '2026-01-20', amount: 3000, expense_type: 'Fixed', description: 'Phone & internet bill', project_name: '', is_personal: true },
+                { id: '5', date: '2026-01-25', amount: 10000, expense_type: 'Project', description: 'Online course subscription', project_name: 'Skills Development', is_personal: true },
+                { id: '6', date: '2026-02-03', amount: 2000, expense_type: 'Exception', description: 'Lunch paid for friend', project_name: '', is_personal: false }
+            ]);
+            DB.set('receivables', [
+                { id: '1', date: '2026-01-08', amount: 5000, description: 'Travel expense advance for colleague', is_settled: false },
+                { id: '2', date: '2026-01-18', amount: 3000, description: 'Restaurant bill paid for friend', is_settled: true, settled_date: '2026-01-20' }
+            ]);
+            DB.set('cards', [
+                { id: '1', date: '2026-01-31', amount: 12000, description: 'January credit card statement', is_settled: false }
+            ]);
+            alert('✅ Sample data loaded!');
+            render();
+        }
+
+        function clearAllData() {
+            if (confirm('Clear all data?')) { localStorage.clear(); alert('✅ Cleared!'); render(); }
+        }
+
+        function showAddModal(type) {
+            const forms = {
+                snapshot: `
+                    <input type="date" name="date" required class="w-full p-2 border rounded" placeholder="Date">
+                    <input type="number" name="total_assets" required class="w-full p-2 border rounded" placeholder="Total Assets">
+                    <input type="number" name="income_received" value="0" class="w-full p-2 border rounded" placeholder="Income Received">
+                    <input type="text" name="note" class="w-full p-2 border rounded" placeholder="Note">
+                `,
+                expense: `
+                    <input type="date" name="date" required class="w-full p-2 border rounded">
+                    <input type="number" name="amount" required class="w-full p-2 border rounded" placeholder="Amount">
+                    <select name="expense_type" required class="w-full p-2 border rounded">
+                        <option value="Project">Project</option>
+                        <option value="Fixed">Fixed</option>
+                        <option value="Exception" selected>Exception</option>
+                    </select>
+                    <input type="text" name="description" class="w-full p-2 border rounded" placeholder="Description">
+                    <input type="text" name="project_name" class="w-full p-2 border rounded" placeholder="Project Name (for Project type)">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="is_personal" checked> Personal Expense</label>
+                `,
+                receivable: `
+                    <input type="date" name="date" required class="w-full p-2 border rounded">
+                    <input type="number" name="amount" required class="w-full p-2 border rounded" placeholder="Amount">
+                    <input type="text" name="description" required class="w-full p-2 border rounded" placeholder="Description">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="is_settled"> Settled</label>
+                    <input type="date" name="settled_date" class="w-full p-2 border rounded" placeholder="Settled Date (if settled)">
+                `,
+                card: `
+                    <input type="date" name="date" required class="w-full p-2 border rounded" placeholder="Bill Date">
+                    <input type="number" name="amount" required class="w-full p-2 border rounded" placeholder="Amount">
+                    <input type="text" name="description" class="w-full p-2 border rounded" placeholder="Description">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="is_settled"> Paid</label>
+                    <input type="date" name="settled_date" class="w-full p-2 border rounded" placeholder="Paid Date">
+                `
+            };
+
+            document.getElementById('modalTitle').textContent = `Add ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+            document.getElementById('modalForm').innerHTML = forms[type] + `
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Add</button>
+                    <button type="button" onclick="hideModal()" class="flex-1 px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">Cancel</button>
+                </div>
+            `;
+
+            document.getElementById('modalForm').onsubmit = (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const data = {};
+                formData.forEach((value, key) => {
+                    if (key === 'is_personal' || key === 'is_settled') data[key] = formData.get(key) === 'on';
+                    else if (key === 'amount' || key === 'total_assets' || key === 'income_received') data[key] = parseInt(value) || 0;
+                    else data[key] = value || '';
+                });
+                DB.add(type === 'snapshot' ? 'snapshots' : type === 'expense' ? 'expenses' : type === 'receivable' ? 'receivables' : 'cards', data);
+                hideModal();
+                render();
+            };
+
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function hideModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function deleteItem(type, id) {
+            if (confirm('Delete this item?')) {
+                DB.remove(type === 'snapshot' ? 'snapshots' : type === 'expense' ? 'expenses' : type === 'receivable' ? 'receivables' : 'cards', id);
+                render();
+            }
+        }
+
+        function calculateIntervals() {
+            const snapshots = DB.get('snapshots').sort((a, b) => new Date(a.date) - new Date(b.date));
+            const expenses = DB.get('expenses');
+            if (snapshots.length < 2) return [];
+            const intervals = [];
+            for (let i = 1; i < snapshots.length; i++) {
+                const prev = snapshots[i - 1], curr = snapshots[i];
+                const days = Math.ceil((new Date(curr.date) - new Date(prev.date)) / 86400000);
+                const totalExpense = prev.total_assets + curr.income_received - curr.total_assets;
+                const periodExpenses = expenses.filter(e => new Date(e.date) > new Date(prev.date) && new Date(e.date) <= new Date(curr.date));
+                const projectExp = periodExpenses.filter(e => e.expense_type === 'Project').reduce((s, e) => s + e.amount, 0);
+                const fixedExp = periodExpenses.filter(e => e.expense_type === 'Fixed').reduce((s, e) => s + e.amount, 0);
+                const varExp = totalExpense - projectExp - fixedExp;
+                intervals.push({
+                    period: `${prev.date} ~ ${curr.date}`,
+                    days,
+                    burnRateTotal: Math.round(totalExpense / days),
+                    burnRateVariable: Math.round(varExp / days),
+                    status: varExp / days > 500 ? 'Danger' : 'Safe'
+                });
+            }
+            return intervals;
+        }
+
+        function renderDashboard() {
+            const intervals = calculateIntervals();
+            const latest = intervals[intervals.length - 1];
+            const latestSnapshot = DB.get('snapshots').sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+            document.getElementById('stats').innerHTML = `
+                <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                    <div class="text-sm text-gray-600">Total Assets</div>
+                    <div class="text-2xl font-bold text-blue-700">$${latestSnapshot?.total_assets?.toLocaleString() || 0}</div>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                    <div class="text-sm text-gray-600">Daily Burn Rate</div>
+                    <div class="text-2xl font-bold text-purple-700">$${latest?.burnRateTotal || 0}/day</div>
+                </div>
+                <div class="bg-amber-50 p-4 rounded-lg border-l-4 border-amber-500">
+                    <div class="text-sm text-gray-600">Variable Burn</div>
+                    <div class="text-2xl font-bold text-amber-700">$${latest?.burnRateVariable || 0}/day</div>
+                </div>
+                <div class="bg-${latest?.status === 'Danger' ? 'red' : 'green'}-50 p-4 rounded-lg border-l-4 border-${latest?.status === 'Danger' ? 'red' : 'green'}-500">
+                    <div class="text-sm text-gray-600">Status</div>
+                    <div class="text-2xl font-bold text-${latest?.status === 'Danger' ? 'red' : 'green'}-700">${latest?.status || 'N/A'}</div>
+                </div>
+            `;
+            const ctx = document.getElementById('chart');
+            if (window.myChart) window.myChart.destroy();
+            window.myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: intervals.map(i => i.period),
+                    datasets: [{
+                        label: 'Variable Burn Rate ($/day)',
+                        data: intervals.map(i => i.burnRateVariable),
+                        backgroundColor: intervals.map(i => i.status === 'Danger' ? 'rgba(239,68,68,0.6)' : 'rgba(34,197,94,0.6)')
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+        }
+
+        function renderSnapshots() {
+            const data = DB.get('snapshots').sort((a, b) => new Date(b.date) - new Date(a.date));
+            document.getElementById('snapshotsList').innerHTML = data.length > 0 ? `
+                <table class="w-full text-sm border">
+                    <thead class="bg-gray-100"><tr><th class="p-2 border">Date</th><th class="p-2 border">Assets</th><th class="p-2 border">Income</th><th class="p-2 border">Note</th><th class="p-2 border">Action</th></tr></thead>
+                    <tbody>${data.map(s => `<tr><td class="p-2 border">${s.date}</td><td class="p-2 border">$${s.total_assets.toLocaleString()}</td><td class="p-2 border">$${s.income_received.toLocaleString()}</td><td class="p-2 border">${s.note}</td><td class="p-2 border"><button onclick="deleteItem('snapshot','${s.id}')" class="text-red-600 hover:text-red-800">🗑️</button></td></tr>`).join('')}</tbody>
+                </table>
+            ` : '<p class="text-gray-500">No data. Click "Add Snapshot" to start.</p>';
+        }
+
+        function renderExpenses() {
+            const data = DB.get('expenses').sort((a, b) => new Date(b.date) - new Date(a.date));
+            document.getElementById('expensesList').innerHTML = data.length > 0 ? `
+                <table class="w-full text-sm border">
+                    <thead class="bg-gray-100"><tr><th class="p-2 border">Date</th><th class="p-2 border">Amount</th><th class="p-2 border">Type</th><th class="p-2 border">Description</th><th class="p-2 border">Action</th></tr></thead>
+                    <tbody>${data.map(e => `<tr><td class="p-2 border">${e.date}</td><td class="p-2 border">$${e.amount.toLocaleString()}</td><td class="p-2 border">${e.expense_type}</td><td class="p-2 border">${e.description}</td><td class="p-2 border"><button onclick="deleteItem('expense','${e.id}')" class="text-red-600 hover:text-red-800">🗑️</button></td></tr>`).join('')}</tbody>
+                </table>
+            ` : '<p class="text-gray-500">No data. Click "Add Expense" to start.</p>';
+        }
+
+        function renderReceivables() {
+            const data = DB.get('receivables');
+            document.getElementById('receivablesList').innerHTML = data.length > 0 ? `
+                <table class="w-full text-sm border">
+                    <thead class="bg-gray-100"><tr><th class="p-2 border">Date</th><th class="p-2 border">Amount</th><th class="p-2 border">Description</th><th class="p-2 border">Status</th><th class="p-2 border">Action</th></tr></thead>
+                    <tbody>${data.map(r => `<tr><td class="p-2 border">${r.date}</td><td class="p-2 border">$${r.amount.toLocaleString()}</td><td class="p-2 border">${r.description}</td><td class="p-2 border">${r.is_settled ? '✓ Settled' : '⏳ Pending'}</td><td class="p-2 border"><button onclick="deleteItem('receivable','${r.id}')" class="text-red-600 hover:text-red-800">🗑️</button></td></tr>`).join('')}</tbody>
+                </table>
+            ` : '<p class="text-gray-500">No data. Click "Add Receivable" to start.</p>';
+        }
+
+        function renderCards() {
+            const data = DB.get('cards');
+            document.getElementById('cardsList').innerHTML = data.length > 0 ? `
+                <table class="w-full text-sm border">
+                    <thead class="bg-gray-100"><tr><th class="p-2 border">Date</th><th class="p-2 border">Amount</th><th class="p-2 border">Description</th><th class="p-2 border">Status</th><th class="p-2 border">Action</th></tr></thead>
+                    <tbody>${data.map(c => `<tr><td class="p-2 border">${c.date}</td><td class="p-2 border">$${c.amount.toLocaleString()}</td><td class="p-2 border">${c.description}</td><td class="p-2 border">${c.is_settled ? '✓ Paid' : '⏳ Unpaid'}</td><td class="p-2 border"><button onclick="deleteItem('card','${c.id}')" class="text-red-600 hover:text-red-800">🗑️</button></td></tr>`).join('')}</tbody>
+                </table>
+            ` : '<p class="text-gray-500">No data. Click "Add Credit Card Bill" to start.</p>';
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('border-b-2', 'border-purple-600', 'text-purple-600'));
+            document.getElementById(`content-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).classList.add('border-b-2', 'border-purple-600', 'text-purple-600');
+            ({ snapshots: renderSnapshots, expenses: renderExpenses, receivables: renderReceivables, cards: renderCards }[tab])();
+        }
+
+        function render() {
+            renderDashboard();
+            renderSnapshots();
+            renderExpenses();
+            renderReceivables();
+            renderCards();
+        }
+
+        window.onload = () => {
+            const hasData = DB.get('snapshots').length > 0;
+            if (!hasData && confirm('Load sample data to explore features?')) loadDemoData();
+            else render();
+            switchTab('snapshots');
+        };
+
+        window.onclick = (e) => { if (e.target.id === 'modal') hideModal(); };
+    </script>
+</body>
+
+</html>

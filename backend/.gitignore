@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Database - SENSITIVE
+*.db
+*.sqlite
+*.sqlite3
+../data/*.db
+../data/*.sqlite
+
+# Environment Variables - SENSITIVE
+.env
+.env.local
+*.env
+
+# Logs - SENSITIVE
+*.log
+
+# Test Scripts - May create test data
+create_test_data.py
+verify_endpoints.py
+test_*.py
+
+# IDE
+.vscode/
+.idea/
+
+# Backup
+*.bak
+*.backup
+
+# Credentials - SENSITIVE
+credentials.json
+token.json
+secrets.json

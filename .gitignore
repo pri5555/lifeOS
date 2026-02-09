@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database Files - SENSITIVE
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.sqlite
+data/*.json
+data/
+
+# Environment Variables - SENSITIVE
+.env
+.env.local
+.env.*.local
+*.env
+
+# Logs - May contain sensitive info
+*.log
+logs/
+*.log.*
+
+# Test/Demo Data - May contain real data
+backend/create_test_data.py
+backend/verify_endpoints.py
+backend/scripts/test_*.py
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Credentials and tokens
+credentials.json
+token.json
+secrets.json
+credentials/
+*_credentials.json
+
+# Frontend build
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/node_modules/
+
+# Backend temp files
+backend/*.pyc
+backend/.pytest_cache/
+
+# Any CSV exports or downloads
+*.csv
+downloads/
+exports/
